@@ -1,91 +1,123 @@
-Forked from https://github.com/maphubs/tokml
-
 # geokml
 
-Convert [GeoJSON](http://geojson.org/) to [KML](https://developers.google.com/kml/documentation/).
+Convert [GeoJSON](https://geojson.org/) to [KML](https://developers.google.com/kml/documentation/) with [simplestyle-spec](https://github.com/mapbox/simplestyle-spec) support, custom marker icon URLs, and folder grouping.
+
+> Maintained fork of `tokml` ([alrico88/tokml](https://github.com/alrico88/tokml)).
 
 ## Installation
 
-### Using npm
-
-`npm i geokml`
-
-### Using Yarn
-
-`yarn add geokml`
-
-### Using PNPM
-
-`pnpm i geokml`
-
-## Importing
-
-ESM
-
-```js
-import { toKML } from 'geokml';
+```bash
+npm i geokml
 ```
 
-CommonJS
+Supports both ESM and CommonJS. Requires Node.js `>=22`.
+
+## Usage
+
+### ESM
+
+```ts
+import { toKML } from 'geokml';
+
+const kml = toKML(geojson, {
+  documentName: 'My List Of Markers',
+  documentDescription: 'Places to visit',
+  simplestyle: true,
+});
+```
+
+### CommonJS
 
 ```js
 const { toKML } = require('geokml');
+
+const kml = toKML(geojson, {
+  name: 'title',
+  description: 'summary',
+});
 ```
 
-## Example
+### Grouping features into KML folders
 
-```js
-// kml is a string of KML data, geojsonObject is a JavaScript object of
-// GeoJSON data
-const kml = toKML(geojsonObject);
+```ts
+import { toKML } from 'geokml';
 
-// grab name and description properties from each object and write them in
-// KML
-const kmlNameDescription = toKML(geojsonObject, {
-  name: 'name',
-  description: 'description',
+const kml = toKML(featureCollection, {
+  groupBy: (properties) => properties.category as string | undefined,
+  ungroupedFolderName: 'Other',
+});
+```
+
+### Custom marker icons
+
+Because the legacy Mapbox marker API is deprecated, you can either override `iconBaseUrl` or set `icon-href` directly on individual Point features when `simplestyle` is enabled:
+
+```ts
+import { toKML } from 'geokml';
+
+// Override the base URL used for synthesized marker icons
+const kml = toKML(geojson, {
+  simplestyle: true,
+  iconBaseUrl: 'https://my-icon-api.com/icons/',
 });
 
-// name and describe the KML document as a whole
-const kmlDocumentName = toKML(geojsonObject, {
-  documentName: 'My List Of Markers',
-  documentDescription: 'One of the many places you are not I am',
-});
+// Or provide a direct icon URL per feature via `properties['icon-href']`
+const kmlWithCustomIcon = toKML(
+  {
+    type: 'Feature',
+    geometry: { type: 'Point', coordinates: [-3.7038, 40.4168] },
+    properties: {
+      name: 'Madrid',
+      'icon-href': 'https://example.com/pins/madrid.png',
+    },
+  },
+  { simplestyle: true }
+);
 ```
 
 ## API
 
-### `toKML(geojsonObject, [options])`
+### `toKML(geojson, options?)`
 
-Given [GeoJSON](http://geojson.org/) data as an object, return KML data as a
-string of XML.
+Converts a GeoJSON `FeatureCollection`, `Feature`, or `Geometry` object into a KML XML string.
 
-`options` is an optional object that takes the following options:
+#### Options (`KMLOptions`)
 
-**The property to name/description mapping:** while GeoJSON supports freeform
-`properties` on each feature, KML has an expectation of `name` and `description`
-properties that are often styled and displayed automatically. These options let
-you define a mapping from the GeoJSON style to KML's.
+| Option                | Type                                                      | Default                                     | Description                                                                        |
+| --------------------- | --------------------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `documentName`        | `string`                                                  | `undefined`                                 | Name of the KML `<Document>`.                                                      |
+| `documentDescription` | `string`                                                  | `undefined`                                 | Description of the KML `<Document>`.                                               |
+| `name`                | `string`                                                  | `'name'`                                    | Feature property key mapped to `<name>`.                                           |
+| `description`         | `string`                                                  | `'description'`                             | Feature property key mapped to `<description>`.                                    |
+| `timestamp`           | `string`                                                  | `'timestamp'`                               | Feature property key mapped to `<TimeStamp><when>` (XML Schema Time format).       |
+| `simplestyle`         | `boolean`                                                 | `false`                                     | Convert simplestyle-spec properties into KML `<Style>` definitions.                |
+| `iconBaseUrl`         | `string`                                                  | `'https://api.tiles.mapbox.com/v3/marker/'` | Base URL used for synthesized marker icons when `simplestyle` is enabled.          |
+| `groupBy`             | `(properties: Properties) => string \| null \| undefined` | `undefined`                                 | Groups features in a `FeatureCollection` into `<Folder>` elements by returned key. |
+| `ungroupedFolderName` | `string`                                                  | `'Uncategorized'`                           | Folder name used when `groupBy` returns `null` or `undefined`.                     |
 
-- `name`: the name of the property in each GeoJSON Feature that contains
-  the feature's name
-- `description`: the name of the property in each GeoJSON Feature that contains
-  the feature's description
+#### Feature style properties (`simplestyle: true`)
 
-**Timestamp:** KML can associate features with a moment in time via the `TimeStamp` tag. GeoJSON doesn't
-have a comparable field, but a custom property can be mapped
+- Markers (`Point`, `MultiPoint`): `icon-href` (verbatim icon URL), `marker-size`, `marker-symbol`, `marker-color`, `marker-shape`.
+- Lines & polygons (`LineString`, `MultiLineString`, `Polygon`, `MultiPolygon`): `stroke`, `stroke-width`, `stroke-opacity`, `fill`, `fill-opacity`.
 
-- `timestamp`: the name of the property in each GeoJSON Feature that contains
-  a timestamp in XML Schema Time (yyyy-mm-ddThh:mm:sszzzzzz)
+#### Exported Types
 
-**Document name and description**: KML supports `name` and `description` properties
-for the full document.
+- `KMLOptions`
+- `GeoJSONInput`
+- `Feature`
+- `FeatureCollection`
+- `Properties`
 
-- `documentName`: the name of the full document
-- `documentDescription`: the description of the full document
+## Development
 
-**[simplestyle-spec](https://github.com/mapbox/simplestyle-spec)** support:
+```bash
+bun install
+bun run check
+bun run coverage
+bun run build
+bun run check:pkg
+```
 
-- `simplestyle`: set to `true` to convert simplestyle-spec styles into KML styles
-- `iconBaseUrl`: Mapbox deprecated their icons API (pointing to "https://api.tiles.mapbox.com/v3/marker/") so you can customize it (e.g.: "https://my-icon-api.com/icons/"). This was the motive for this fork.
-- `icon-href`: set this feature property to an absolute icon URL to use it directly instead of the synthesized marker URL.
+## License
+
+BSD-2-Clause

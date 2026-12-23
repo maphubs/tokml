@@ -1,14 +1,19 @@
 {
   "compilerOptions": {
-    "target": "ES2021",
-    "module": "ESNext",
+    "target": "esnext",
+    "lib": ["es2023"],
+    "moduleDetection": "force",
+    "module": "esnext",
     "moduleResolution": "bundler",
+    "types": ["node"],
     "strict": true,
+    "noUnusedLocals": true,
     "declaration": true,
+    "noEmit": true,
     "esModuleInterop": true,
     "isolatedModules": true,
-    "skipLibCheck": true,
-    "noEmit": true
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true
   },
-  "include": ["src"]
+  "include": ["src", "test", "vite.config.ts"]
 }

@@ -13,12 +13,9 @@ import {
 } from './helpers/style';
 import { tag } from './lib/strxml';
 import esc from './lib/xml-escape';
-import type {
-  Feature,
-  FeatureCollection,
-  GeoJSONInput,
-  Properties,
-} from './types';
+import type { Feature, FeatureCollection, GeoJSONInput, Properties } from './types';
+
+export type { Feature, FeatureCollection, GeoJSONInput, Properties };
 
 interface StyleDefinition {
   id: string;
@@ -43,9 +40,7 @@ export interface KMLOptions {
 }
 
 function documentName(options: KMLOptions): string {
-  return options.documentName !== undefined
-    ? tag('name', options.documentName)
-    : '';
+  return options.documentName !== undefined ? tag('name', options.documentName) : '';
 }
 
 function documentDescription(options: KMLOptions): string {
@@ -66,9 +61,7 @@ function description(properties: Properties, options: KMLOptions): string {
 
 function timestamp(properties: Properties, options: KMLOptions): string {
   const key = options.timestamp ?? 'timestamp';
-  return properties[key]
-    ? tag('TimeStamp', tag('when', esc(properties[key]) ?? ''))
-    : '';
+  return properties[key] ? tag('TimeStamp', tag('when', esc(properties[key]) ?? '')) : '';
 }
 
 // ## Data
@@ -76,11 +69,7 @@ function data(_: [string, unknown]): string {
   return tag(
     'Data',
     { name: _[0] },
-    tag(
-      'value',
-      {},
-      esc(_[1] ? (typeof _[1] === 'string' ? _[1] : JSON.stringify(_[1])) : '')
-    )
+    tag('value', {}, esc(_[1] ? (typeof _[1] === 'string' ? _[1] : JSON.stringify(_[1])) : ''))
   );
 }
 
@@ -91,8 +80,7 @@ function extendeddata(_: Properties): string {
 function feature(options: KMLOptions, styles: Styles) {
   return (_: Feature): string => {
     const geojsonGeometry = _.geometry;
-    if (!_.properties || !geojsonGeometry || !geometry.valid(geojsonGeometry))
-      return '';
+    if (!_.properties || !geojsonGeometry || !geometry.valid(geojsonGeometry)) return '';
     const properties = _.properties;
     var geometryString = geometry.any(geojsonGeometry);
     if (!geometryString) return '';
@@ -109,8 +97,7 @@ function feature(options: KMLOptions, styles: Styles) {
         renderStyle = (id) => markerStyle(baseUrl, properties, id);
         removeStyle = () => removeMarkerStyle(properties);
       } else if (
-        (geometry.isPolygon(geojsonGeometry) ||
-          geometry.isLine(geojsonGeometry)) &&
+        (geometry.isPolygon(geojsonGeometry) || geometry.isLine(geojsonGeometry)) &&
         hasPolygonAndLineStyle(properties)
       ) {
         const geometryStyleKey = polygonAndLineStyleKey(properties);
@@ -160,11 +147,7 @@ function folder(
   return tag('Folder', tag('name', esc(folderName) ?? '') + content);
 }
 
-function collection(
-  _: FeatureCollection,
-  options: KMLOptions,
-  styles: Styles
-): string {
+function collection(_: FeatureCollection, options: KMLOptions, styles: Styles): string {
   const groups = new Map<string, Feature[]>();
 
   for (const f of _.features ?? []) {

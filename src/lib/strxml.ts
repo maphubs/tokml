@@ -35,11 +35,7 @@ type TagContents = string | number | Array<string | number>;
  * @param {array} attributes array of pairs
  * @returns {string}
  */
-export function tag(
-  el: string,
-  attributes: Attributes | string,
-  contents?: TagContents
-): string {
+export function tag(el: string, attributes: Attributes | string, contents?: TagContents): string {
   if (Array.isArray(attributes) || typeof attributes === 'string') {
     contents = attributes;
     attributes = {};

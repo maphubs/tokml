@@ -1,19 +1,25 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { toKML } from '../src/index';
+import {
+  type Feature,
+  type FeatureCollection,
+  type GeoJSONInput,
+  type KMLOptions,
+  toKML,
+} from '../src/index';
 
 const dataDir = resolve(__dirname, 'data');
 
-function file(name: string): unknown {
-  return JSON.parse(readFileSync(resolve(dataDir, `${name}.geojson`), 'utf8'));
+function file<T = GeoJSONInput>(name: string): T {
+  return JSON.parse(readFileSync(resolve(dataDir, `${name}.geojson`), 'utf8')) as T;
 }
 
 function output(name: string): string {
   return readFileSync(resolve(dataDir, `${name}.kml`), 'utf8');
 }
 
-function geq(name: string, options?: Record<string, unknown>) {
+function geq(name: string, options?: KMLOptions) {
   expect(toKML(file(name), options)).toBe(output(name));
 }
 
@@ -96,10 +102,7 @@ describe('simplestyle spec', () => {
 });
 
 describe('groupBy folders', () => {
-  function pointFeature(
-    name: string,
-    props: Record<string, unknown>
-  ): Record<string, unknown> {
+  function pointFeature(name: string, props: Record<string, unknown>): Feature {
     return {
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [0, 0] },
@@ -112,7 +115,7 @@ describe('groupBy folders', () => {
   }
 
   it('groups features into folders by groupBy result', () => {
-    const fc = {
+    const fc: FeatureCollection = {
       type: 'FeatureCollection',
       features: [
         pointFeature('p1', { category: 'a' }),
@@ -127,7 +130,7 @@ describe('groupBy folders', () => {
   });
 
   it('keeps features with the same folder name together', () => {
-    const fc = {
+    const fc: FeatureCollection = {
       type: 'FeatureCollection',
       features: [
         pointFeature('p1', { category: 'a' }),
@@ -143,7 +146,7 @@ describe('groupBy folders', () => {
   });
 
   it('puts features without a group in the default Uncategorized folder', () => {
-    const fc = {
+    const fc: FeatureCollection = {
       type: 'FeatureCollection',
       features: [
         pointFeature('p1', { category: 'x' }),
@@ -154,15 +157,13 @@ describe('groupBy folders', () => {
     const kml = toKML(fc, { groupBy: (p) => p.category as string | undefined });
     expect(countFolders(kml)).toBe(2);
     expect(kml).toContain('<Folder><name>Uncategorized</name>');
-    const uncategorized = kml.slice(
-      kml.indexOf('<Folder><name>Uncategorized</name>')
-    );
+    const uncategorized = kml.slice(kml.indexOf('<Folder><name>Uncategorized</name>'));
     expect(uncategorized).toContain('<name>p2</name>');
     expect(uncategorized).toContain('<name>p3</name>');
   });
 
   it('uses a custom ungrouped folder name', () => {
-    const fc = {
+    const fc: FeatureCollection = {
       type: 'FeatureCollection',
       features: [pointFeature('p1', { category: 'x' }), pointFeature('p2', {})],
     };
@@ -176,7 +177,7 @@ describe('groupBy folders', () => {
   });
 
   it('treats an explicit undefined ungroupedFolderName as the default', () => {
-    const fc = {
+    const fc: FeatureCollection = {
       type: 'FeatureCollection',
       features: [pointFeature('p1', { category: 'x' }), pointFeature('p2', {})],
     };
@@ -189,7 +190,7 @@ describe('groupBy folders', () => {
   });
 
   it('supports a complex groupBy callback combining properties', () => {
-    const fc = {
+    const fc: FeatureCollection = {
       type: 'FeatureCollection',
       features: [
         pointFeature('p1', { region: 'north', type: 'road' }),
@@ -199,7 +200,7 @@ describe('groupBy folders', () => {
       ],
     };
     const kml = toKML(fc, {
-      groupBy: (p) => `${p.region} - ${p.type}`,
+      groupBy: (p) => `${String(p.region)} - ${String(p.type)}`,
     });
     expect(countFolders(kml)).toBe(3);
     expect(kml).toContain('<Folder><name>north - road</name>');
@@ -225,7 +226,7 @@ describe('groupBy folders', () => {
   });
 
   it('escapes XML characters in folder names', () => {
-    const fc = {
+    const fc: FeatureCollection = {
       type: 'FeatureCollection',
       features: [
         pointFeature('p1', { category: 'a & b' }),
@@ -250,7 +251,7 @@ describe('groupBy folders', () => {
   });
 
   it('deduplicates styles across folders', () => {
-    const fc = {
+    const fc: FeatureCollection = {
       type: 'FeatureCollection',
       features: [
         pointFeature('p1', { category: 'a', 'marker-color': '#ff0000' }),
@@ -266,7 +267,7 @@ describe('groupBy folders', () => {
   });
 
   it('emits shared styles at the Document level, outside folders', () => {
-    const fc = {
+    const fc: FeatureCollection = {
       type: 'FeatureCollection',
       features: [
         pointFeature('p1', { category: 'a', 'marker-color': '#ff0000' }),
@@ -307,7 +308,7 @@ describe('iconBaseUrl', () => {
 });
 
 describe('icon-href', () => {
-  function pointFeature(iconHref: string): Record<string, unknown> {
+  function pointFeature(iconHref: string): Feature {
     return {
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [0, 0] },
@@ -344,9 +345,7 @@ describe('icon-href', () => {
       simplestyle: true,
     });
 
-    expect(kml).toContain(
-      '<Icon><href>https://example.com/pins/a?x=1&amp;y=2</href></Icon>'
-    );
+    expect(kml).toContain('<Icon><href>https://example.com/pins/a?x=1&amp;y=2</href></Icon>');
   });
 
   it('creates distinct styles for distinct icon-href values', () => {
@@ -402,20 +401,14 @@ describe('icon-href', () => {
     const kml = toKML(pointFeature(iconHref));
 
     expect(kml).not.toContain('<Style');
-    expect(kml).toContain(
-      `<Data name="icon-href"><value>${iconHref}</value></Data>`
-    );
+    expect(kml).toContain(`<Data name="icon-href"><value>${iconHref}</value></Data>`);
   });
 });
 
 describe('simplestyle hex to kml color conversion', () => {
-  function testColor(
-    inputColor: string | null,
-    inputOpacity: number | null,
-    expected: string
-  ) {
-    const featureCollection = file('linestring');
-    const props = featureCollection.features[0].properties;
+  function testColor(inputColor: string | null, inputOpacity: number | null, expected: string) {
+    const featureCollection = file<FeatureCollection>('linestring');
+    const props = featureCollection.features[0].properties!;
     if (inputColor !== null) props.stroke = inputColor;
     if (inputOpacity !== null) props['stroke-opacity'] = inputOpacity;
 
@@ -425,10 +418,7 @@ describe('simplestyle hex to kml color conversion', () => {
       const colorValue = kml.substr(kml.indexOf('<color>') + 7, 8);
       expect(colorValue, `${inputColor} / ${inputOpacity}`).toBe(expected);
     } else {
-      expect(
-        kml.indexOf('<color>'),
-        `${inputColor} results in empty string`
-      ).toBe(-1);
+      expect(kml.indexOf('<color>'), `${inputColor} results in empty string`).toBe(-1);
     }
   }
 
@@ -451,10 +441,8 @@ describe('simplestyle hex to kml color conversion', () => {
     testColor(color, opacity, expected);
   });
 
-  it('null color results in empty string', () =>
-    testColor(null, null, 'ff0055ff'));
-  it('empty color results in empty string', () =>
-    testColor('', null, 'ff0055ff'));
+  it('null color results in empty string', () => testColor(null, null, 'ff0055ff'));
+  it('empty color results in empty string', () => testColor('', null, 'ff0055ff'));
 });
 
 describe('fuzz', () => {
@@ -499,7 +487,7 @@ describe('fuzz', () => {
       const original = file(name);
       for (let i = 0; i < 10; i++) {
         const fuzzed = mutate(original);
-        expect(() => toKML(fuzzed)).not.toThrow();
+        expect(() => toKML(fuzzed as GeoJSONInput)).not.toThrow();
       }
     }
   });

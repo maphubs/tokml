@@ -27,17 +27,9 @@ function renderPolygon(g: Polygon): string {
   if (!g.coordinates.length) return '';
   var outer = g.coordinates[0],
     inner = g.coordinates.slice(1),
-    outerRing = tag(
-      'outerBoundaryIs',
-      tag('LinearRing', tag('coordinates', linearring(outer)))
-    ),
+    outerRing = tag('outerBoundaryIs', tag('LinearRing', tag('coordinates', linearring(outer)))),
     innerRings = inner
-      .map((i) =>
-        tag(
-          'innerBoundaryIs',
-          tag('LinearRing', tag('coordinates', linearring(i)))
-        )
-      )
+      .map((i) => tag('innerBoundaryIs', tag('LinearRing', tag('coordinates', linearring(i)))))
       .join('');
   return tag('Polygon', outerRing + innerRings);
 }
@@ -46,9 +38,7 @@ function renderMultiPoint(g: MultiPoint): string {
   if (!g.coordinates.length) return '';
   return tag(
     'MultiGeometry',
-    g.coordinates
-      .map((c) => renderPoint({ type: 'Point', coordinates: c }))
-      .join('')
+    g.coordinates.map((c) => renderPoint({ type: 'Point', coordinates: c })).join('')
   );
 }
 
@@ -56,9 +46,7 @@ function renderMultiPolygon(g: MultiPolygon): string {
   if (!g.coordinates.length) return '';
   return tag(
     'MultiGeometry',
-    g.coordinates
-      .map((c) => renderPolygon({ type: 'Polygon', coordinates: c }))
-      .join('')
+    g.coordinates.map((c) => renderPolygon({ type: 'Polygon', coordinates: c })).join('')
   );
 }
 
@@ -66,9 +54,7 @@ function renderMultiLineString(g: MultiLineString): string {
   if (!g.coordinates.length) return '';
   return tag(
     'MultiGeometry',
-    g.coordinates
-      .map((c) => renderLineString({ type: 'LineString', coordinates: c }))
-      .join('')
+    g.coordinates.map((c) => renderLineString({ type: 'LineString', coordinates: c })).join('')
   );
 }
 
@@ -100,10 +86,8 @@ function render(g: Geometry): string {
 function valid(g: Geometry | undefined): boolean {
   return Boolean(
     g?.type &&
-      (('coordinates' in g && Boolean(g.coordinates)) ||
-        (g.type === 'GeometryCollection' &&
-          g.geometries &&
-          g.geometries.every(valid)))
+    (('coordinates' in g && Boolean(g.coordinates)) ||
+      (g.type === 'GeometryCollection' && g.geometries && g.geometries.every(valid)))
   );
 }
 

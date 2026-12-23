@@ -18,8 +18,5 @@ export interface Properties extends Record<string, unknown> {
 }
 
 export type Feature = GeoJSONFeature<Geometry, Properties | null>;
-export type FeatureCollection = GeoJSONFeatureCollection<
-  Geometry,
-  Properties | null
->;
+export type FeatureCollection = GeoJSONFeatureCollection<Geometry, Properties | null>;
 export type GeoJSONInput = Geometry | Feature | FeatureCollection;

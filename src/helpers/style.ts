@@ -3,22 +3,13 @@ import { tag } from '../lib/strxml';
 import esc from '../lib/xml-escape';
 import type { Properties } from '../types';
 
-export function hexToKmlColor(
-  hexColor: string | undefined,
-  opacity: number | undefined
-): string {
+export function hexToKmlColor(hexColor: string | undefined, opacity: number | undefined): string {
   if (!is.string(hexColor)) return '';
 
   hexColor = hexColor.replace('#', '').toLowerCase();
 
   if (hexColor.length === 3) {
-    hexColor =
-      hexColor[0] +
-      hexColor[0] +
-      hexColor[1] +
-      hexColor[1] +
-      hexColor[2] +
-      hexColor[2];
+    hexColor = hexColor[0] + hexColor[0] + hexColor[1] + hexColor[1] + hexColor[2] + hexColor[2];
   } else if (hexColor.length !== 6) {
     return '';
   }
@@ -38,12 +29,7 @@ export function hexToKmlColor(
 }
 
 export function hasMarkerStyle(_: Properties): boolean {
-  return !!(
-    _['icon-href'] ||
-    _['marker-size'] ||
-    _['marker-symbol'] ||
-    _['marker-color']
-  );
+  return !!(_['icon-href'] || _['marker-size'] || _['marker-symbol'] || _['marker-color']);
 }
 
 export function removeMarkerStyle(_: Properties): void {
@@ -78,11 +64,7 @@ export function markerIconHref(baseUrl: string, _: Properties): string {
   return is.nonEmptyString(iconHref) ? iconHref : iconUrl(baseUrl, _);
 }
 
-export function markerStyle(
-  baseUrl: string,
-  _: Properties,
-  styleHash: string
-): string {
+export function markerStyle(baseUrl: string, _: Properties, styleHash: string): string {
   const href = esc(markerIconHref(baseUrl, _)) ?? '';
 
   return tag(
@@ -137,13 +119,7 @@ export function polygonAndLineStyle(_: Properties, styleHash: string): string {
 }
 
 export function polygonAndLineStyleKey(_: Properties): string | undefined {
-  if (
-    !_.stroke &&
-    !_['stroke-width'] &&
-    !_['stroke-opacity'] &&
-    !_.fill &&
-    !_['fill-opacity']
-  )
+  if (!_.stroke && !_['stroke-width'] && !_['stroke-opacity'] && !_.fill && !_['fill-opacity'])
     return undefined;
 
   return JSON.stringify([
